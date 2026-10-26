@@ -8,7 +8,7 @@ services:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: metastore
     ports:
-      - "3306:3306"
+      - "3307:3306"
     volumes:
       - mysql-data:/var/lib/mysql
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
@@ -21,16 +21,8 @@ services:
   hive-metastore:
     image: apache/hive:4.0.0
     container_name: ydsh-hive-metastore
-    depends_on:
-      mysql:
-        condition: service_healthy
     environment:
       SERVICE_NAME: metastore
-      SERVICE_OPTS: >-
-        -Djavax.jdo.option.ConnectionDriverName=com.mysql.cj.jdbc.Driver
-        -Djavax.jdo.option.ConnectionURL=jdbc:mysql://mysql:3306/metastore?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
-        -Djavax.jdo.option.ConnectionUserName=root
-        -Djavax.jdo.option.ConnectionPassword=root
     ports:
       - "9083:9083"
     volumes:
@@ -45,7 +37,7 @@ services:
     environment:
       SERVICE_NAME: hiveserver2
     ports:
-      - "10000:10000"
+      - "10001:10000"
       - "10002:10002"
     volumes:
       - hive-warehouse:/opt/hive/data/warehouse

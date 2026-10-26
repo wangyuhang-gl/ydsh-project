@@ -34,7 +34,7 @@ SELECT
   END AS gender,
   -- age：用均值填充空值和异常值（均值需替换为实际计算值）
   CASE
-    WHEN age IS NULL OR age < 0 OR age > 120 THEN 35  -- 35 为示例均值，需替换
+    WHEN age IS NULL OR age < 0 OR age > 120 THEN 41  -- 41 为有效年龄均值
     ELSE age
   END AS age,
   city,
