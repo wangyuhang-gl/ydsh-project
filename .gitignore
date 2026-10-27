@@ -19,6 +19,23 @@ secrets/
 logs/
 *.tmp
 *.temp
+hive_out*.txt
+meta_log.txt
+metastore_log.txt
+server_log.txt
+tmp_count.txt
+
+# ========================
+# 工具与安装包（体积大，不入库）
+# ========================
+tools/
+glab.zip
+lib/*.jar
+
+# ========================
+# Trae IDE 工作区
+# ========================
+.trae/
 
 # ========================
 # Python
