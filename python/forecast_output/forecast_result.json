@@ -1,0 +1,50 @@
+{
+  "data_range": "2024-01-01 ~ 2024-12-31",
+  "total_days": 366,
+  "total_gmv": 979947019.46,
+  "avg_daily_gmv": 2677450.87,
+  "lr_mae": 3657772.35,
+  "lr_mape": 3177.92,
+  "lr_mape_robust": 83.84,
+  "rf_mae": 3647888.65,
+  "rf_mape": 3291.6,
+  "rf_mape_robust": 72.55,
+  "best_model": "随机森林",
+  "future_forecast": [
+    {
+      "date": "2025-01-01",
+      "weekday": "周三",
+      "predicted_gmv": 1289615.71
+    },
+    {
+      "date": "2025-01-02",
+      "weekday": "周四",
+      "predicted_gmv": 2109027.49
+    },
+    {
+      "date": "2025-01-03",
+      "weekday": "周五",
+      "predicted_gmv": 928006.07
+    },
+    {
+      "date": "2025-01-04",
+      "weekday": "周六",
+      "predicted_gmv": 3540874.79
+    },
+    {
+      "date": "2025-01-05",
+      "weekday": "周日",
+      "predicted_gmv": 994228.0
+    },
+    {
+      "date": "2025-01-06",
+      "weekday": "周一",
+      "predicted_gmv": 4811053.17
+    },
+    {
+      "date": "2025-01-07",
+      "weekday": "周二",
+      "predicted_gmv": 788621.56
+    }
+  ]
+}
