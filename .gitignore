@@ -20,6 +20,8 @@ logs/
 *.tmp
 *.temp
 hive_out*.txt
+hive_check.txt
+*.crc
 meta_log.txt
 metastore_log.txt
 server_log.txt
