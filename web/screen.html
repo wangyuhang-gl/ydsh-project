@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>云购生活 · 经营分析数据大屏</title>
+  <link rel="stylesheet" href="css/screen.css">
+  <script src="js/echarts.min.js"></script>
+</head>
+<body>
+<div class="viewport">
+  <div class="screen" id="screen">
+
+    <!-- 顶部标题 -->
+    <header class="header">
+      <div class="header-left">
+        <span class="dot"></span>
+        <span class="sys-name">YDSH DATA CENTER</span>
+      </div>
+      <h1>云购生活 · 经营分析数据大屏</h1>
+      <div class="header-right">
+        <span id="clock">--:--:--</span>
+        <span class="status" id="status">连接中…</span>
+      </div>
+    </header>
+
+    <!-- KPI 指标条 -->
+    <section class="kpi-row" id="kpiRow">
+      <div class="kpi-card"><div class="kpi-label">GMV（元）</div><div class="kpi-value" id="kpiGmv">--</div></div>
+      <div class="kpi-card"><div class="kpi-label">订单量（单）</div><div class="kpi-value" id="kpiOrders">--</div></div>
+      <div class="kpi-card"><div class="kpi-label">客单价（元）</div><div class="kpi-value" id="kpiAov">--</div></div>
+      <div class="kpi-card"><div class="kpi-label">活跃用户（人）</div><div class="kpi-value" id="kpiUsers">--</div></div>
+      <div class="kpi-card"><div class="kpi-label">复购率</div><div class="kpi-value" id="kpiRepurchase">--</div></div>
+    </section>
+
+    <!-- 主体三列 -->
+    <main class="grid">
+      <div class="col col-left">
+        <div class="panel"><div class="panel-title">渠道 GMV 占比</div><div class="chart" id="chartChannel"></div></div>
+        <div class="panel"><div class="panel-title">品类销售额排行</div><div class="chart" id="chartCategory"></div></div>
+      </div>
+
+      <div class="col col-center">
+        <div class="panel"><div class="panel-title">销售趋势（近 30 天）</div><div class="chart" id="chartTrend"></div></div>
+        <div class="panel"><div class="panel-title">下单时段 × 品类 热力分布</div><div class="chart" id="chartHeatmap"></div></div>
+      </div>
+
+      <div class="col col-right">
+        <div class="panel"><div class="panel-title">区域销售分布</div><div class="chart" id="chartMap"></div></div>
+        <div class="panel"><div class="panel-title">品类销售额 vs 订单量</div><div class="chart" id="chartScatter"></div></div>
+      </div>
+    </main>
+
+    <footer class="footer">数据来源：Hive 数仓 ydsh_ads / ydsh_dwd　|　刷新间隔 60s</footer>
+  </div>
+</div>
+
+<script src="js/screen.js"></script>
+</body>
+</html>
