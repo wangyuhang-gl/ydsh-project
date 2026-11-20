@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="ledger-dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-content-type" content="presentation">
+<meta name="x-presentation-version" content="1.0">
+<meta name="x-presentation-indicator" content="deck-stage .slide">
+<title>云购生活 · 企业级数据仓库与经营分析可视化系统 | 综合答辩</title>
+<link rel="stylesheet" href="./_shared/fonts.css">
+<link rel="stylesheet" href="./_shared/base.css">
+<link rel="stylesheet" id="theme-link" href="./_shared/themes/ledger-dark.css">
+<link rel="stylesheet" href="./_shared/animations/animations.css">
+<link rel="stylesheet" href="./_shared/decorations.css">
+<style>
+  .gradient-text { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .big-num { font-size: 140px; font-weight: 900; line-height: 1; letter-spacing: -0.02em; }
+  .flow-arrow { color: var(--accent); font-weight: bold; }
+  .tech-pill { display:inline-block; padding:4px 14px; border-radius:20px; border:1px solid var(--border); font-size:18px; margin:4px 6px 4px 0; background: var(--bg-2); }
+  .kpi-row { display:flex; gap:24px; }
+  .kpi-row .card { flex:1; }
+  .badge-ok { color: #4ade80; font-weight: bold; }
+  .badge-warn { color: #fbbf24; font-weight: bold; }
+</style>
+</head>
+<body data-themes="ledger-dark,indigo-code,dracula,tokyo-night,catppuccin-mocha,minimal-white" data-theme-base="./_shared/themes/">
+<deck-stage width="1920" height="1080">
+
+<!-- ======================== SLIDE 1: COVER ======================== -->
+<section class="slide deco-soft-gradient" data-deck-label="Cover">
+  <p class="kicker">企业级数据仓库 · 第 5 周综合答辩 · 2026-11-20</p>
+  <h1 class="h1" style="font-size:88px">云购生活<br><span class="gradient-text">新零售数据仓库</span><br>与经营分析可视化系统</h1>
+  <p class="lede">YunGou Life Retail · Enterprise Data Warehouse & Analytics Platform</p>
+  <div class="grid g2 mt-xl" style="max-width:1200px">
+    <div class="card"><h4>报告人</h4><p class="dim" style="font-size:22px">王宇航 · 实习实训</p></div>
+    <div class="card"><h4>GitHub</h4><p class="dim" style="font-size:22px">github.com/wangyuhang-gl/ydsh-project</p></div>
+  </div>
+  <div class="deck-footer"><span class="slide-number" data-current="1" data-total="15"></span></div>
+  <div class="notes">开场 · 1 分钟介绍项目背景</div>
+</section>
+
+<!-- ======================== SLIDE 2: TOC ======================== -->
+<section class="slide deco-grid" data-deck-label="目录">
+  <p class="kicker">Agenda</p>
+  <h2 class="h2">我们的项目故事</h2>
+  <div class="grid g3 mt-xl anim-stagger-list" data-anim-target>
+    <div class="card" data-anim="fade-up"><h4>01 · 痛点与需求</h4><p class="dim6">从业务痛点出发，定义数据仓库必须解决的 6 大问题。</p></div>
+    <div class="card" data-anim="fade-up"><h4>02 · 四层数仓建模</h4><p class="dim6">ODS 贴源 → DWD 星型（分区+分桶）→ DWS 汇总 → ADS 指标层。</p></div>
+    <div class="card" data-anim="fade-up"><h4>03 · 部署架构</h4><p class="dim6">Docker Compose 8 服务一键编排，ClickHouse 承接 ADS 加速查询。</p></div>
+    <div class="card" data-anim="fade-up"><h4>04 · 核心成果</h4><p class="dim6">3 个可视化入口 + 端到端联调 + 压力测试 + 指标体系。</p></div>
+    <div class="card" data-anim="fade-up"><h4>05 · AI 赋能</h4><p class="dim6">NL2SQL 对话问答 + GMV 预测（LSTM/Prophet）+ 自动洞察。</p></div>
+    <div class="card" data-anim="fade-up"><h4>06 · 踩坑与反思</h4><p class="dim6">7 个真实 Bug 及修复方案，项目路线图与职业反思。</p></div>
+  </div>
+  <div class="deck-footer"><span class="slide-number" data-current="2" data-total="15"></span></div>
+</section>
+
+<!-- ======================== SLIDE 3: SECTION DIVIDER ======================== -->
+<section class="slide section-divider deco-ambient-purple" data-deck-label="痛点">
+  <h2 class="h2">01 · 业务痛点与需求</h2>
+  <p class="lede">Why we built this</p>
+  <div class="deck-footer"><span class="slide-number" data-current="3" data-total="15"></span></div>
+</section>
+
+<!-- ======================== SLIDE 4: PAINS ======================== -->
+<section class="slide deco-grid" data-deck-label="6 大痛点">
+  <p class="kicker">Business Pains</p>
+  <h2 class="h2">云购生活经营中的 6 大真实痛点</h2>
+  <div class="grid g3 mt-xl">
+    <div class="card"><div class="big-num gradient-text" style="font-size:56px;margin-bottom:8px">①</div><h4>数据分散</h4><p class="dim6">3 套 MySQL 各管一摊，跨域分析要手工拼接 3~5 天。</p></div>
+    <div class="card"><div class="big-num gradient-text" style="font-size:56px;margin-bottom:8px">②</div><h4>质量差</h4><p class="dim6">~4%~8% 订单有重复、状态异常、金额缺失，报表打架。</p></div>
+    <div class="card"><div class="big-num gradient-text" style="font-size:56px;margin-bottom:8px">③</div><h4>口径不一</h4><p class="dim6">GMV、销售额、成交金额含义各不相同，决策困难。</p></div>
+    <div class="card"><div class="big-num gradient-text" style="font-size:56px;margin-bottom:8px">④</div><h4>无法下钻</h4><p class="dim6">无法从总销售额下钻到单门店、单品类、单用户。</p></div>
+    <div class="card"><div class="big-num gradient-text" style="font-size:56px;margin-bottom:8px">⑤</div><h4>没有预测</h4><p class="dim6">备货全靠经验，旺季缺货、淡季滞销。</p></div>
+    <div class="card"><div class="big-num gradient-text" style="font-size:56px;margin-bottom:8px">⑥</div><h4>依赖数据团队</h4><p class="dim6">提数需求排队 3 天起步，业务方无法自助分析。</p></div>
+  </div>
+  <div class="deck-footer"><span class="slide-number" data-current="4" data-total="15"></span></div>
+</section>
+
+<!-- ======================== SLIDE 5: SECTION DIVIDER ======================== -->
+<section class="slide section-divider deco-ambient-purple" data-deck-label="架构">
+  <h2 class="h2">02 · 四层数仓架构</h2>
+  <p class="lede">Four-layer star-model data warehouse</p>
+  <div class="deck-footer"><span class="slide-number" data-current="5" data-total="15"></span></div>
+</section>
+
+<!-- ======================== SLIDE 6: ARCH DIAGRAM ======================== -->
+<section class="slide deco-grid" data-deck-label="四层数仓">
+  <p class="kicker">Architecture</p>
+  <h2 class="h2">ODS → DWD → DWS → ADS · 端到端</h2>
+  <div style="margin-top:30px">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="card" style="flex:1;border-color:var(--accent)"><h4 style="color:var(--accent)">① ODS 贴源层</h4><p class="dim6">TextFile · 原样接入 · 6 张表</p></div>
+      <span class="flow-arrow" style="font-size:40px">→</span>
+      <div class="card" style="flex:1;border-color:var(--accent-2)"><h4 style="color:var(--accent-2)">② DWD 明细层</h4><p class="dim6">ORC + 分区 + 分桶 · 星型模型 · 2 事实 + 3 维度</p></div>
+    </div>
+    <div style="text-align:center;font-size:36px;color:var(--accent);margin:8px 0">↓ 主题轻度汇总</div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="card" style="flex:1;border-color:var(--accent-3)"><h4 style="color:var(--accent-3)">③ DWS 汇总层</h4><p class="dim6">ORC · 日/门店/品类/渠道 × 日</p></div>
+      <span class="flow-arrow" style="font-size:40px">→</span>
+      <div class="card" style="flex:1;border-color:#fbbf24"><h4 style="color:#fbbf24">④ ADS 指标层</h4><p class="dim6">ORC · 6 张指标表 · 面向报表</p></div>
+    </div>
+  </div>
+  <div class="grid g3 mt-xl" style="gap:16px">
+    <div class="card" style="border-left:4px solid var(--accent)"><p class="dim6">📦 DWD 核心设计：dwd_order_fact 按 order_date **动态分区**（101 个分区）；dwd_order_item_fact 按 product_id **8 桶分桶**（map-side join）。</p></div>
+    <div class="card" style="border-left:4px solid var(--accent-2)"><p class="dim6">🧹 清洗策略：五类脏数据（去重/异常值/缺失值/格式错误/关联丢失），修复率 100%，清洗损失 3.85%（≤ 5% 阈值）。</p></div>
+    <div class="card" style="border-left:4px solid #fbbf24"><p class="dim6">📊 **GMV 跨层完全一致**：SUM(DWD.pay_amount) = SUM(DWS.gmv) = ADS.gmv = **979,947,019.46** RMB（0.0000% 差异）。</p></div>
+  </div>
+  <div class="deck-footer"><span class="slide-number" data-current="6" data-total="15"></span></div>
+</section>
+
+<!-- ======================== SLIDE 7: SECTION DIVIDER ======================== -->
+<section class="slide section-divider deco-ambient-purple" data-deck-label="部署">
+  <h2 class="h2">03 · 部署架构</h2>
+  <p class="lede">8 Docker containers, one command to start</p>
+  <div class="deck-footer"><span class="slide-number" data-current="7" data-total="15"></span></div>
+</section>
+
+<!-- ======================== SLIDE 8: DEPLOY ARCH ======================== -->
+<section class="slide deco-scanlines deco-grid" data-deck-label="8 服务编排">
+  <p class="kicker">Docker Compose</p>
+  <h2 class="h2">一键拉起 8 个容器</h2>
+  <div class="grid g4 mt-xl">
+    <div class="card"><h4>🌐 浏览器端</h4>
+      <p class="dim6">Superset 仪表板<br>:8088</p>
+      <p class="dim6">ECharts 大屏<br>:8090</p>
+      <p class="dim6">Streamlit NL2SQL<br>:8501</p>
+    </div>
+    <div class="card"><h4>⚡ 中间层</h4>
+      <p class="dim6">Flask REST API<br>:5000</p>
+      <p class="dim6">Nginx 反代<br>:8090</p>
+    </div>
+    <div class="card"><h4>🗄️ 数仓层</h4>
+      <p class="dim6">Hive Server<br>:12001</p>
+      <p class="dim6">Hive Metastore<br>:9083</p>
+    </div>
+    <div class="card"><h4>⚙️ 存储层</h4>
+      <p class="dim6">MySQL 8.0<br>:3307</p>
+      <p class="dim6">ClickHouse 24.3<br>:8123</p>
+    </div>
+  </div>
+  <div class="mt-xl" style="padding:20px 28px;background:var(--bg-2);border-radius:12px;border:1px solid var(--border)">
+    <p class="dim" style="font-family:monospace;font-size:22px;color:var(--accent)">
+      <span class="dim">$</span> docker compose up -d mysql hive-metastore hive-server clickhouse api app web<br>
+      <span class="dim">$</span> docker compose up -d superset  <span class="dim6"># 等 ~2min</span><br>
+      <span class="dim">$</span> python scripts/sync_to_clickhouse.py  <span class="dim6"># ADS → ClickHouse</span><br>
+      <span class="dim">$</span> python scripts/e2e_verify.py  <span class="dim6"># 40 项联调核对</span>
+    </p>
+  </div>
+  <div class="deck-footer"><span class="slide-number" data-current="8" data-total="15"></span></div>
+</section>
+
+<!-- ======================== SLIDE 9: KPI GRID ======================== -->
+<section class="slide deco-glass-surface deco-grid" data-deck-label="核心 KPI">
+  <p class="kicker">Key Performance Indicators</p>
+  <h2 class="h2">经营核心指标（2024 年度）</h2>
+  <div class="kpi-row mt-xl">
+    <div class="card" data-anim="counter-up"><p class="dim6">成交总额 GMV</p><div class="big-num gradient-text"><span class="counter" data-to="9.80">0</span><span style="font-size:60px">亿</span></div><p class="dim6">~9.80 billion RMB</p></div>
+    <div class="card" data-anim="counter-up"><p class="dim6">成交订单</p><div class="big-num gradient-text"><span class="counter" data-to="9809">0</span></div><p class="dim6">9,809 completed orders</p></div>
+    <div class="card" data-anim="counter-up"><p class="dim6">客单价 AOV</p><div class="big-num gradient-text"><span class="counter" data-to="99903">0</span></div><p class="dim6">99,903 RMB per order</p></div>
+  </div>
+  <div class="kpi-row mt-lg">
+    <div class="card" data-anim="counter-up"><p class="dim6">活跃用户</p><div class="big-num gradient-text"><span class="counter" data-to="1000">0</span></div><p class="dim6">1,000 active users</p></div>
+    <div class="card" data-anim="counter-up"><p class="dim6">复购率</p><div class="big-num gradient-text"><span class="counter" data-to="100">0</span><span style="font-size:60px">%</span></div><p class="dim6">All users repurchase ≥ 2x</p></div>
+    <div class="card" data-anim="counter-up"><p class="dim6">经营品类</p><div class="big-num gradient-text"><span class="counter" data-to="8">0</span></div><p class="dim6">8 product categories</p></div>
+  </div>
+  <div class="deck-footer"><span class="slide-number" data-current="9" data-total="15"></span></div>
+</section>
+
+<!-- ======================== SLIDE 10: E2E RESULTS ======================== -->
+<section class="slide deco-grid" data-deck-label="联调结果">
+  <p class="kicker">End-to-End Verification</p>
+  <h2 class="h2">40 项联调核对 · <span class="gradient-text">0 FAIL</span></h2>
+  <div class="grid g2 mt-xl">
+    <div class="card">
+      <h4>📊 跨层一致性</h4>
+      <table style="font-size:22px;width:100%">
+        <tr><td class="dim6">CSV → ODS</td><td class="badge-ok">零损失 · 15,600 = 15,600</td></tr>
+        <tr><td class="dim6">ODS → DWD</td><td class="badge-ok">清洗 600 行 · 3.85% ≤ 5%</td></tr>
+        <tr><td class="dim6">DWD → DWS GMV</td><td class="badge-ok">0.0000% 差异</td></tr>
+        <tr><td class="dim6">DWS → ADS GMV</td><td class="badge-ok">0.0000% 差异</td></tr>
+        <tr><td class="dim6">ADS → ClickHouse</td><td class="badge-ok">6 表行数完全匹配</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h4>🏋️ 压力测试</h4>
+      <div style="font-size:60px;font-weight:900">100<span class="gradient-text">%</span></div>
+      <p class="dim6">成功率 · 10 / 20 并发 · P99 < 60ms</p>
+      <h4 class="mt-lg">🌐 4 个入口</h4>
+      <p class="badge-ok">Superset :8088  HTTP 200</p>
+      <p class="badge-ok">ECharts 大屏 :8090  HTTP 200</p>
+      <p class="badge-ok">Streamlit NL2SQL :8501  HTTP 200</p>
+      <p class="badge-ok">Flask API :5000  HTTP 200</p>
+    </div>
+  </div>
+  <div class="deck-footer"><span class="slide-number" data-current="10" data-total="15"></span></div>
+</section>
+
+<!-- ======================== SLIDE 11: SUPSET + SCREEN ======================== -->
+<section class="slide deco-grid" data-deck-label="3 端可视化">
+  <p class="kicker">Three Frontends</p>
+  <h2 class="h2">Superset 仪表板 + ECharts 大屏 + Streamlit</h2>
+  <div class="grid g3 mt-xl" style="gap:16px">
+    <div class="card"><h4>📊 Superset · 5 图仪表板</h4>
+      <p class="dim6">GMV 销售趋势（折线） · 渠道销售占比（饼） · 品类销售额（柱） · 省份 TOP（柱） · 用户价值分层（饼）</p>
+      <p class="dim6" style="margin-top:10px">数据源：ClickHouse（毫秒级）+ Hive 兜底</p>
+    </div>
+    <div class="card"><h4>🎨 ECharts · 6 图大屏</h4>
+      <p class="dim6">1920×1080 深蓝科技风 · 折线 / 柱状 / 饼 / 热力 / 散点 / 中国地图 + 5 KPI 卡片</p>
+      <p class="dim6" style="margin-top:10px">自适应缩放 + 60 秒自动刷新</p>
+    </div>
+    <div class="card"><h4>💬 Streamlit · NL2SQL</h4>
+      <p class="dim6">自然语言 → Hive SQL → 执行 → 自动选图表 · 演示模式（无 API Key 也能跑）</p>
+      <p class="dim6" style="margin-top:10px">SQL 安全校验：仅 SELECT</p>
+    </div>
+  </div>
+  <div style="margin-top:30px;padding:16px 24px;background:var(--bg-2);border-radius:8px;border-left:4px solid var(--accent)">
+    <p class="dim6" style="font-family:monospace;font-size:20px">
+      ✅ 三个入口均浏览器实测通过 · Superset admin/Admin@12345 登录 → 仪表板加载 → 5 图无 Error 报错
+    </p>
+  </div>
+  <div class="deck-footer"><span class="slide-number" data-current="11" data-total="15"></span></div>
+</section>
+
+<!-- ======================== SLIDE 12: AI + FORECAST ======================== -->
+<section class="slide deco-grid" data-deck-label="AI 赋能">
+  <p class="kicker">AI & Forecasting</p>
+  <h2 class="h2">NL2SQL 对话 + GMV 预测 + 自动洞察</h2>
+  <div class="grid g2 mt-xl" style="gap:16px">
+    <div class="card">
+      <h4>🤖 NL2SQL 对话链路</h4>
+      <p class="dim6" style="font-size:18px">
+        输入：「广东省的销售额是多少？」<br>
+        → Prompt = Schema + Few-Shot（3 条示例）+ 约束<br>
+        → DeepSeek 生成 SQL<br>
+        → SELECT ROUND(SUM(o.pay_amount),2) FROM dwd_order_fact o JOIN dim_store s…<br>
+        → 校验（SELECT -only） → Hive 执行 → 返回 1,234,567.89
+      </p>
+      <p class="dim6" style="margin-top:10px">演示模式（无 Key 也能跑）+ SQL 安全校验 + 自动选图表</p>
+    </div>
+    <div class="card">
+      <h4>📈 GMV 预测 · LSTM vs Prophet</h4>
+      <p class="dim6" style="font-size:18px">
+        数据：ads_daily_sales 366 天 GMV 序列<br>
+        训练集 256 天 · 测试集 110 天<br><br>
+        <span class="gradient-text" style="font-weight:bold">Prophet</span> 捕获周/月周期性，MAPE 优于 LSTM<br>
+        <span class="gradient-text" style="font-weight:bold">LSTM</span> 捕获非线性趋势，长序列表现好<br>
+        → 选择 Prophet 作为生产基线
+      </p>
+    </div>
+  </div>
+  <div class="deck-footer"><span class="slide-number" data-current="12" data-total="15"></span></div>
+</section>
+
+<!-- ======================== SLIDE 13: TECH STACK ======================== -->
+<section class="slide deco-grid" data-deck-label="技术栈">
+  <p class="kicker">Tech Stack</p>
+  <h2 class="h2">我们选择了什么 · 为什么</h2>
+  <div class="grid g3 mt-xl" style="gap:16px">
+    <div class="card"><h4>🗄️ 数仓引擎</h4>
+      <p class="dim6"><span class="tech-pill">Apache Hive 4.0</span></p>
+      <p class="dim6">生态成熟，支持分区+分桶+动态分区，元数据持久化到 MySQL。</p>
+    </div>
+    <div class="card"><h4>⚡ OLAP 加速</h4>
+      <p class="dim6"><span class="tech-pill">ClickHouse 24.3</span></p>
+      <p class="dim6">ADS 层承接，HTTP 8123 接口，毫秒级聚合。</p>
+    </div>
+    <div class="card"><h4>📋 BI 平台</h4>
+      <p class="dim6"><span class="tech-pill">Apache Superset 4.0</span></p>
+      <p class="dim6">自建镜像 + pyhive + clickhouse-connect，一键 bootstrap。</p>
+    </div>
+    <div class="card"><h4>🖥️ 可视化</h4>
+      <p class="dim6"><span class="tech-pill">ECharts 5.x</span></p>
+      <p class="dim6">本地托管（jsdelivr CN 不可达），1920×1080 大屏。</p>
+    </div>
+    <div class="card"><h4>🔌 API 框架</h4>
+      <p class="dim6"><span class="tech-pill">Flask 3.0 + Gunicorn 22</span></p>
+      <p class="dim6">9 个端点，30 秒内存缓存，pyhive 直连 Hive。</p>
+    </div>
+    <div class="card"><h4>🐳 容器编排</h4>
+      <p class="dim6"><span class="tech-pill">Docker Compose</span></p>
+      <p class="dim6">8 服务一键拉起，named volume 持久化，healthcheck 守护。</p>
+    </div>
+  </div>
+  <div class="mt-xl" style="padding:16px 24px;background:var(--bg-2);border-radius:8px;border-left:4px solid #fbbf24">
+    <p class="dim6">
+      <span class="badge-warn">⚠️ 踩坑提醒</span>
+      Windows Hyper-V 保留 9925~10024 端口段 → Hive 10001 改 12001；sasl 0.3.1 Python 3.11 编译失败 → 改 pure-sasl；Superset 官方镜像不自动建表 → 手动 db upgrade。
+    </p>
+  </div>
+  <div class="deck-footer"><span class="slide-number" data-current="13" data-total="15"></span></div>
+</section>
+
+<!-- ======================== SLIDE 14: ROADMAP + REFLECTION ======================== -->
+<section class="slide deco-grid" data-deck-label="路线图">
+  <p class="kicker">Roadmap & Reflection</p>
+  <h2 class="h2">5 周里程碑 · 未来计划 · 反思</h2>
+  <div class="grid g2 mt-xl" style="gap:16px">
+    <div class="card">
+      <h4>🗓️ 5 周里程碑</h4>
+      <table style="font-size:22px;width:100%">
+        <tr><td><span class="gradient-text" style="font-weight:bold">W1</span></td><td class="dim6">环境搭建 + Hive Metastore MySQL 迁移</td></tr>
+        <tr><td><span class="gradient-text" style="font-weight:bold">W2</span></td><td class="dim6">五类清洗 + ODS/DWD/DWS/ADS 四层数仓</td></tr>
+        <tr><td><span class="gradient-text" style="font-weight:bold">W3</span></td><td class="dim6">KPI + 预测 + NL2SQL + Git PR 工作流</td></tr>
+        <tr><td><span class="gradient-text" style="font-weight:bold">W4</span></td><td class="dim6">Docker 8 服务 + 3 端可视化 + 压测</td></tr>
+        <tr><td><span class="gradient-text" style="font-weight:bold">W5</span></td><td class="dim6">端到端联调 + 需求文档 + 英文 README + 答辩</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h4>🚀 未来扩展</h4>
+      <table style="font-size:22px;width:100%">
+        <tr><td class="dim6">🔄 实时流</td><td>Kafka + Flink 实时数仓</td></tr>
+        <tr><td class="dim6">📐 调度</td><td>Airflow / DolphinScheduler</td></tr>
+        <tr><td class="dim6">🔍 血缘</td><td>DataHub / OpenMetadata 自动血缘</td></tr>
+        <tr><td class="dim6">📈 监控</td><td>Prometheus + Grafana</td></tr>
+        <tr><td class="dim6">🌿 多环境</td><td>dev / staging / prod</td></tr>
+      </table>
+      <h4 class="mt-lg">💭 反思</h4>
+      <p class="dim6" style="font-size:18px">
+        前 3 周关注"数仓能不能跑"，第 4~5 周关注"端到端能不能一键跑"。
+        工程化思维（端口冲突、CDN 不可达、SQLAlchemy 版本变化）比数仓 SQL 本身更花时间。
+        学会了先用最小化验证脚本，再逐步叠加功能。
+      </p>
+    </div>
+  </div>
+  <div class="deck-footer"><span class="slide-number" data-current="14" data-total="15"></span></div>
+</section>
+
+<!-- ======================== SLIDE 15: THANKS ======================== -->
+<section class="slide thanks deco-soft-gradient" data-deck-label="Thanks" data-fx="confetti-burst">
+  <h2 class="h1" style="font-size:120px"><span class="gradient-text">Thank You</span></h2>
+  <p class="lede" style="font-size:28px">感谢评审老师 · 欢迎提问</p>
+  <div class="grid g2 mt-xl" style="max-width:800px">
+    <div class="card"><h4>🔗 GitHub</h4><p class="dim6" style="font-size:20px">github.com/wangyuhang-gl/ydsh-project</p></div>
+    <div class="card"><h4>📄 文档</h4><p class="dim6" style="font-size:20px">docs/ 目录下 9 份 Markdown 文档 + README_EN.md</p></div>
+  </div>
+  <div class="deck-footer"><span class="slide-number" data-current="15" data-total="15"></span></div>
+  <div class="notes">5 分钟问答环节开始</div>
+</section>
+
+</deck-stage>
+<script src="./_shared/runtime.js"></script>
+<script>
+// Counter-up animation for KPI numbers
+document.addEventListener('DOMContentLoaded', () => {
+  const counters = document.querySelectorAll('.counter');
+  counters.forEach(c => {
+    const target = parseFloat(c.dataset.to);
+    const dur = 1500;
+    const start = performance.now();
+    function tick(now) {
+      const p = Math.min((now - start) / dur, 1);
+      const ease = 1 - Math.pow(1 - p, 3);
+      c.textContent = target >= 10000 ? Math.round(target * ease).toLocaleString() : (target * ease).toFixed(target % 1 === 0 ? 0 : 2);
+      if (p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+});
+</script>
+</body>
+</html>

@@ -47,8 +47,8 @@ services:
       SERVICE_OPTS: -Dhive.metastore.uris=thrift://hive-metastore:9083
       IS_RESUME: "true"
     ports:
-      - "10001:10000"
-      - "10002:10002"
+      - "12001:10000"
+      - "12002:10002"
     volumes:
       - hive-warehouse:/opt/hive/data/warehouse
       - ./data:/data
