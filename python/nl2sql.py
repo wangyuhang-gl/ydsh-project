@@ -280,16 +280,132 @@ def execute_sql(sql):
         return f"执行失败: {e}"
 
 
+# ============================================================
+# 5. 规则引擎兜底（无 API Key 时，覆盖大部分常见业务问题）
+# ============================================================
+def rule_based_fallback(question):
+    """关键词规则 → SQL，返回 SQL 或 None。"""
+    q = question.strip()
+
+    # ------ 1. 整体 KPI ------
+    if any(k in q for k in ("整体", "核心指标", "总览", "全部指标", "KPI")):
+        return "SELECT * FROM ydsh_ads.ads_kpi_overview"
+
+    # ------ 2. 品类 ------
+    if "品类" in q or "category" in q.lower():
+        if any(k in q for k in ("排名", "top", "TOP", "前", "最高", "最低")):
+            return "SELECT category, sales_amount AS gmv, order_cnt, quantity FROM ydsh_ads.ads_category_sales ORDER BY sales_amount DESC"
+        return "SELECT category, sales_amount AS gmv, order_cnt, quantity FROM ydsh_ads.ads_category_sales ORDER BY sales_amount DESC"
+
+    # ------ 3. 渠道 ------
+    if "渠道" in q or "channel" in q.lower():
+        return "SELECT channel, gmv, order_cnt, aov, gmv_ratio FROM ydsh_ads.ads_channel_sales ORDER BY gmv DESC"
+
+    # ------ 4. 门店 ------
+    if "门店" in q or "store" in q.lower():
+        return "SELECT store_name, province, city, gmv, order_cnt, aov FROM ydsh_ads.ads_store_ranking ORDER BY gmv DESC"
+
+    # ------ 5. 用户分层 ------
+    if any(k in q for k in ("用户", "会员", "分层", "等级", "复购")):
+        return "SELECT segment_type, segment_name, user_cnt, avg_gmv FROM ydsh_ads.ads_user_value_segment"
+
+    # ------ 6. 日期范围 ------
+    # 解析 2024年X月 / 2024-X / 2024年 / X月
+    year_month = re.search(r"(\d{4})\s*年\s*(\d{1,2})\s*月", q) or re.search(r"(\d{4})-(\d{2})", q)
+    year_only = re.search(r"(\d{4})\s*年", q)
+    month_only = re.search(r"(\d{1,2})\s*月", q)
+
+    if year_month:
+        y, m = year_month.group(1), int(year_month.group(2))
+        m2 = m + 1 if m < 12 else 1
+        y2 = y if m < 12 else str(int(y) + 1)
+        start = f"{y}-{m:02d}-01"
+        end = f"{y2}-{m2:02d}-01"
+        return f"SELECT order_date, gmv, order_cnt, user_cnt, aov FROM ydsh_ads.ads_daily_sales WHERE order_date >= '{start}' AND order_date < '{end}' ORDER BY order_date"
+
+    if year_only:
+        y = year_only.group(1)
+        return f"SELECT order_date, gmv, order_cnt, user_cnt, aov FROM ydsh_ads.ads_daily_sales WHERE order_date >= '{y}-01-01' AND order_date < '{int(y)+1}-01-01' ORDER BY order_date"
+
+    if month_only and not year_month:
+        m = int(month_only.group(1))
+        # 用最新一年有该月的数据
+        return (f"SELECT order_date, gmv, order_cnt, user_cnt, aov FROM ydsh_ads.ads_daily_sales "
+                f"WHERE MONTH(order_date) = {m} ORDER BY order_date")
+
+    if any(k in q for k in ("每日", "每天", "日趋势", "日销售", "趋势")):
+        return "SELECT order_date, gmv, order_cnt, user_cnt, aov FROM ydsh_ads.ads_daily_sales ORDER BY order_date"
+
+    # ------ 7. 省份 / 区域 ------
+    province_match = re.search(r"(广东|北京|上海|浙江|江苏|四川|湖北|山东|河南|湖南|福建|安徽|河北|辽宁|陕西|江西|重庆|天津)", q)
+    if province_match:
+        prov = province_match.group(1)
+        return (f"SELECT o.order_date, ROUND(SUM(o.pay_amount),2) AS gmv, COUNT(o.order_id) AS order_cnt "
+                f"FROM ydsh_dwd.dwd_order_fact o JOIN ydsh_dwd.dim_store s ON o.store_id = s.store_id "
+                f"WHERE o.order_status='已完成' AND s.province='{prov}' GROUP BY o.order_date ORDER BY o.order_date")
+
+    if any(k in q for k in ("省份", "省", "区域", "全国")):
+        return (f"SELECT s.province, ROUND(SUM(o.pay_amount),2) AS gmv, COUNT(o.order_id) AS order_cnt "
+                f"FROM ydsh_dwd.dwd_order_fact o JOIN ydsh_dwd.dim_store s ON o.store_id = s.store_id "
+                f"WHERE o.order_status='已完成' GROUP BY s.province ORDER BY gmv DESC")
+
+    # ------ 8. 支付方式 ------
+    if any(k in q for k in ("支付", "付款", "微信", "支付宝", "银行卡", "货到付款")):
+        return (f"SELECT pay_type, COUNT(*) AS order_cnt, ROUND(SUM(pay_amount),2) AS gmv, "
+                f"ROUND(AVG(pay_amount),2) AS aov FROM ydsh_dwd.dwd_order_fact "
+                f"WHERE order_status='已完成' GROUP BY pay_type ORDER BY gmv DESC")
+
+    # ------ 9. 会员等级 ------
+    if any(k in q for k in ("金卡", "银卡", "钻石", "普通会员", "会员等级")):
+        # 从 ads_user_value_segment 或 JOIN
+        return (f"SELECT u.member_level, COUNT(DISTINCT o.user_id) AS user_cnt, "
+                f"ROUND(SUM(o.pay_amount),2) AS gmv, ROUND(AVG(o.pay_amount),2) AS aov "
+                f"FROM ydsh_dwd.dwd_order_fact o JOIN ydsh_dwd.dim_user u ON o.user_id = u.user_id "
+                f"WHERE o.order_status='已完成' GROUP BY u.member_level ORDER BY gmv DESC")
+
+    # ------ 10. 订单状态 ------
+    if any(k in q for k in ("订单状态", "已完成", "待支付", "已取消", "退款")):
+        return (f"SELECT order_status, COUNT(*) AS order_cnt, ROUND(SUM(pay_amount),2) AS gmv "
+                f"FROM ydsh_dwd.dwd_order_fact GROUP BY order_status ORDER BY order_cnt DESC")
+
+    # ------ 11. TOP N 默认 ------
+    if any(k in q for k in ("top", "TOP", "最高", "排名", "前几", "前5", "前十")):
+        return ("SELECT category AS 维度, sales_amount AS 指标 FROM ydsh_ads.ads_category_sales "
+                "ORDER BY sales_amount DESC LIMIT 10")
+
+    # ------ 12. GMV 总量 ------
+    if any(k in q for k in ("总销售额", "总GMV", "GMV总量", "销售额总计")):
+        return "SELECT ROUND(SUM(pay_amount),2) AS gmv_total, COUNT(*) AS order_cnt FROM ydsh_dwd.dwd_order_fact WHERE order_status='已完成'"
+
+    return None
+
+
 def nl2sql(question, execute=False):
     """完整链路：问题 → SQL → 校验 → 执行。"""
     schema = load_schema()
     schema_text = build_schema_text(schema)
-    sql = generate_sql(question, schema_text)
 
-    if sql is None:
-        return None, None  # 演示模式
+    sql = None
+    source = None
 
-    print(f"\n[生成 SQL]\n{sql}")
+    # 优先级：1) 大模型  2) 规则引擎  3) None
+    try:
+        sql = generate_sql(question, schema_text)
+        if sql:
+            source = "llm"
+    except Exception as e:
+        print(f"[LLM 调用失败，尝试规则引擎] {e}")
+
+    if not sql:
+        sql = rule_based_fallback(question)
+        if sql:
+            source = "rule"
+
+    if not sql:
+        return None, None  # 彻底没辙
+
+    print(f"\n[来源: {source}]")
+    print(f"[生成 SQL]\n{sql}")
     valid, msg = validate_sql(sql)
     print(f"[校验] {msg}")
     if not valid:

@@ -14,6 +14,7 @@ RUN pip install --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple -r re
 
 COPY python/hive_client.py /app/hive_client.py
 COPY api/app.py /app/app.py
+COPY api/seed_heatmap.json /app/seed_heatmap.json
 
 EXPOSE 5000
-CMD ["gunicorn", "-w", "2", "-b", "0.0.0.0:5000", "--timeout", "180", "app:app"]
+CMD ["gunicorn", "-w", "1", "--threads", "4", "-b", "0.0.0.0:5000", "--timeout", "180", "app:app"]

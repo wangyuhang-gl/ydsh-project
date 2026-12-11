@@ -13,7 +13,14 @@ from streamlit_echarts import st_echarts
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from hive_client import query_dicts          # noqa: E402
-from nl2sql import load_schema, build_schema_text, build_prompt, generate_sql, validate_sql  # noqa: E402
+from nl2sql import load_schema, build_schema_text, build_prompt, generate_sql, validate_sql, rule_based_fallback  # noqa: E402
+
+# 预测引擎（可选导入，容器内缺 sklearn 时优雅降级）
+try:
+    from forecast_engine import predict_gmv, predict_orders
+    _FORECAST_AVAILABLE = True
+except Exception:
+    _FORECAST_AVAILABLE = False
 
 st.set_page_config(page_title="云购生活 · 智能经营问答", page_icon="📊", layout="wide")
 
@@ -32,6 +39,23 @@ DEMO_QA = {
         "SELECT province, SUM(gmv) AS gmv FROM ydsh_ads.ads_store_ranking GROUP BY province ORDER BY gmv DESC",
     "整体核心指标是多少？":
         "SELECT * FROM ydsh_ads.ads_kpi_overview",
+    "广东省的销售额是多少？":
+        "SELECT o.order_date, ROUND(SUM(o.pay_amount),2) AS gmv, COUNT(o.order_id) AS order_cnt "
+        "FROM ydsh_dwd.dwd_order_fact o JOIN ydsh_dwd.dim_store s ON o.store_id = s.store_id "
+        "WHERE o.order_status='已完成' AND s.province='广东省' GROUP BY o.order_date ORDER BY o.order_date",
+    "2024 年整体每日趋势":
+        "SELECT order_date, gmv, order_cnt, user_cnt, aov FROM ydsh_ads.ads_daily_sales "
+        "WHERE order_date >= '2024-01-01' AND order_date < '2025-01-01' ORDER BY order_date",
+    "门店销售额 TOP 10":
+        "SELECT store_name, province, city, gmv, order_cnt, aov "
+        "FROM ydsh_ads.ads_store_ranking ORDER BY gmv DESC LIMIT 10",
+    "支付方式分布":
+        "SELECT pay_type, COUNT(*) AS order_cnt, ROUND(SUM(pay_amount),2) AS gmv, ROUND(AVG(pay_amount),2) AS aov "
+        "FROM ydsh_dwd.dwd_order_fact WHERE order_status='已完成' GROUP BY pay_type ORDER BY gmv DESC",
+    "会员等级销售额":
+        "SELECT u.member_level, COUNT(DISTINCT o.user_id) AS user_cnt, ROUND(SUM(o.pay_amount),2) AS gmv "
+        "FROM ydsh_dwd.dwd_order_fact o JOIN ydsh_dwd.dim_user u ON o.user_id = u.user_id "
+        "WHERE o.order_status='已完成' GROUP BY u.member_level ORDER BY gmv DESC",
 }
 
 
@@ -115,26 +139,96 @@ if demo_run:
     st.code(prompt, language="text")
 
 if run and question.strip():
+    q = question.strip()
+
+    # ===== 预测问题优先处理 =====
+    forecast_keywords = ("未来", "预测", "forecast", "predict", "之后", "后几天", "后面几天", "接下来")
+    is_forecast = any(k in q.lower() for k in forecast_keywords)
+
+    if is_forecast:
+        if not _FORECAST_AVAILABLE:
+            st.error("❌ 预测引擎未就绪（容器内缺少 sklearn）。请联系管理员安装依赖。")
+        else:
+            with st.spinner("🤖 正在训练模型并预测…"):
+                # 判断预测目标：GMV / 订单量
+                if any(k in q for k in ("订单", "单量", "order", "销量")):
+                    target_name = "订单量"
+                    predict_fn = predict_orders
+                else:
+                    target_name = "GMV"
+                    predict_fn = predict_gmv
+
+                # 解析天数
+                import re
+                m = re.search(r"(\d+)\s*天", q) or re.search(r"下(\d+)", q)
+                horizon = int(m.group(1)) if m else 7
+                horizon = max(1, min(horizon, 30))  # 限制 1~30 天
+
+                try:
+                    forecast, metrics = predict_fn(horizon=horizon)
+                except Exception as e:
+                    st.error(f"预测失败：{e}")
+                    forecast = None
+
+            if forecast:
+                st.success(f"✅ **{target_name} 未来 {horizon} 天预测** · 模型：{metrics.get('method', '—')}")
+                st.caption(f"训练集 {metrics.get('train_days', '—')} 天 · 测试集鲁棒 MAPE {metrics.get('mape_robust', '—')}% · "
+                           f"数据范围 {metrics.get('data_range', '—')}")
+                df_f = pd.DataFrame(forecast)
+                val_col = [c for c in df_f.columns if c.startswith("predicted_")][0]
+                # 表格
+                st.dataframe(df_f, use_container_width=True, height=min(260, 40 + horizon * 35))
+                # 折线图
+                chart = {
+                    "tooltip": {"trigger": "axis"},
+                    "xAxis": {"type": "category", "data": df_f["date"].tolist()},
+                    "yAxis": {"type": "value"},
+                    "series": [{"name": f"预测 {target_name}", "type": "line", "smooth": True,
+                                "data": df_f[val_col].tolist(), "markPoint": {
+                                    "data": [{"type": "max", "name": "峰值"}, {"type": "min", "name": "谷值"}]}}],
+                }
+                st.subheader("③ 预测曲线")
+                st_echarts(chart, height="360px")
+                # 汇总
+                total = df_f[val_col].sum()
+                st.metric(f"未来 {horizon} 天 {target_name} 合计",
+                          f"¥{total:,.2f}" if "GMV" in target_name else f"{int(total):,}")
+                st.session_state.history.append(
+                    {"q": q, "sql": f"[预测引擎] {target_name} × {horizon}天", "rows": horizon})
+        st.stop()  # 预测流程结束，不走下面的 SQL 链路
+
+    # ===== 原 NL2SQL 链路 =====
     with st.spinner("正在生成 SQL 并执行…"):
         sql = None
         err = None
+        source = "unknown"
         try:
             schema = load_schema()
             sql = generate_sql(question, build_schema_text(schema))
+            if sql:
+                source = "llm"
         except Exception as e:
             err = f"大模型调用失败：{e}"
 
-        # 无 Key 时回落到内置示例 SQL，保证闭环可演示
-        if sql is None and not has_key:
+        # 兜底 1：内置示例精确匹配
+        if not sql and not err:
             sql = DEMO_QA.get(question)
             if sql:
-                st.info("未配置 API Key，已使用内置示例 SQL 演示完整闭环。")
+                source = "demo"
+
+        # 兜底 2：规则引擎关键词匹配
+        if not sql and not err:
+            sql = rule_based_fallback(question)
+            if sql:
+                source = "rule"
 
         if err:
             st.error(err)
         elif not sql:
             st.warning("未能生成 SQL。请配置 DEEPSEEK_API_KEY，或在左侧选择一个示例问题。")
         else:
+            hint = {"llm": "大模型生成", "demo": "内置演示 SQL", "rule": "规则引擎匹配"}.get(source, source)
+            st.info(f"来源：**{hint}**（演示模式已开启，不依赖外部 API）")
             valid, msg = validate_sql(sql)
             st.subheader("① 生成的 SQL")
             st.code(sql, language="sql")
